@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Follower Tracker",
+  "description": "Track Instagram unfollowers, find who doesn't follow you back, and manage your network.",
+  "version": "1.0.0",
+
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+
+  "host_permissions": [
+    "*://*.instagram.com/*"
+  ],
+
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Follower Tracker"
+  }
+}

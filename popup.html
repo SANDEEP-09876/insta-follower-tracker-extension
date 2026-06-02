@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=400, initial-scale=1.0">
+  <title>Follower Tracker</title>
+  <style>
+    /* ============================================
+       FOLLOWER TRACKER — Chrome Extension Popup CSS
+       Instagram-inspired clean, minimal aesthetic
+       ============================================ */
+
+    /* --- Reset & Base --- */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #FFFFFF;
+      --bg-secondary: #FAFAFA;
+      --text-primary: #262626;
+      --text-secondary: #8E8E8E;
+      --blue-primary: #0095F6;
+      --blue-hover: #1877F2;
+      --red-primary: #ED4956;
+      --border-color: #DBDBDB;
+      --avatar-bg: #EFEFEF;
+      --button-secondary-bg: #EFEFEF;
+      --button-secondary-hover: #DBDBDB;
+      --spinner-color: #262626;
+      --toast-bg: #262626;
+      --toast-text: #FFFFFF;
+    }
+
+    body {
+      width: 400px;
+      height: 600px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* --- Header --- */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      height: 52px;
+      border-bottom: 1px solid var(--border-color);
+      background: var(--bg-primary);
+      flex-shrink: 0;
+    }
+
+    .header__title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      color: var(--text-primary);
+    }
+
+    .header__settings-btn {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+      color: var(--text-primary);
+    }
+
+    .header__settings-btn:hover {
+      background: var(--bg-secondary);
+    }
+
+    .header__settings-btn svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    /* --- Main Layout --- */
+    .main-container {
+      display: flex;
+      flex-direction: column;
+      height: calc(600px - 52px);
+      overflow: hidden;
+    }
+
+    /* --- Profile Section --- */
+    .profile-section {
+      padding: 20px 16px 16px;
+      flex-shrink: 0;
+    }
+
+    .profile-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .profile-avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: var(--avatar-bg);
+      flex-shrink: 0;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .profile-avatar svg {
+      width: 32px;
+      height: 32px;
+      color: var(--text-secondary);
+    }
+
+    .profile-details {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .profile-username {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profile-status {
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .profile-status__dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #78C257;
+      flex-shrink: 0;
+    }
+
+    .profile-status__dot--scanning {
+      background: var(--blue-primary);
+      animation: pulse-dot 1.2s infinite;
+    }
+
+    .profile-status__dot--error {
+      background: var(--red-primary);
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .scan-btn {
+      width: 100%;
+      height: 34px;
+      border: none;
+      border-radius: 8px;
+      background: var(--blue-primary);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.15s ease, background 0.15s ease;
+      letter-spacing: 0.1px;
+    }
+
+    .scan-btn:hover {
+      opacity: 0.85;
+    }
+
+    .scan-btn:active {
+      opacity: 0.7;
+    }
+
+    .scan-btn--scanning {
+      background: var(--text-secondary);
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .scan-btn--scanning:hover {
+      opacity: 1;
+    }
+
+    /* --- Stats Row --- */
+    .stats-row {
+      display: flex;
+      align-items: center;
+      padding: 14px 16px;
+      border-top: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+
+    .stat-item {
+      flex: 1;
+      text-align: center;
+      position: relative;
+    }
+
+    .stat-item:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 1px;
+      height: 28px;
+      background: var(--border-color);
+    }
+
+    .stat-number {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .stat-number--alert {
+      color: var(--red-primary);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 400;
+      margin-top: 1px;
+    }
+
+    /* --- Tabs --- */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      background: var(--bg-primary);
+      z-index: 10;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      padding: 14px 4px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-secondary);
+      cursor: pointer;
+      position: relative;
+      transition: color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: transparent;
+      transition: background 0.2s ease;
+    }
+
+    .tab-btn--active {
+      color: var(--text-primary);
+    }
+
+    .tab-btn--active::after {
+      background: var(--text-primary);
+    }
+
+    .tab-btn:hover:not(.tab-btn--active) {
+      color: var(--text-primary);
+      opacity: 0.65;
+    }
+
+    /* --- Tab Count Badge --- */
+    .tab-count {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-left: 3px;
+    }
+
+    .tab-btn--active .tab-count {
+      color: var(--text-primary);
+    }
+
+    /* --- List View --- */
+    .list-container {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .list-container::-webkit-scrollbar {
+      width: 0;
+    }
+
+    .user-list {
+      list-style: none;
+    }
+
+    .user-item {
+      display: flex;
+      align-items: center;
+      padding: 10px 16px;
+      gap: 12px;
+      transition: background 0.1s ease;
+    }
+
+    .user-item:hover {
+      background: var(--bg-secondary);
+    }
+
+    .user-item__avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--avatar-bg);
+      flex-shrink: 0;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .user-item__avatar svg {
+      width: 20px;
+      height: 20px;
+      color: var(--text-secondary);
+    }
+
+    .user-item__info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .user-item__username {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-item__fullname {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 400;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* --- Action Buttons --- */
+    .action-btn {
+      flex-shrink: 0;
+      height: 30px;
+      padding: 0 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.15s ease, background 0.15s ease;
+      border: none;
+      white-space: nowrap;
+    }
+
+    .action-btn:hover {
+      opacity: 0.8;
+    }
+
+    .action-btn:active {
+      opacity: 0.65;
+    }
+
+    .action-btn--view {
+      background: var(--button-secondary-bg);
+      color: var(--text-primary);
+    }
+
+    .action-btn--view:hover {
+      background: var(--button-secondary-hover);
+      opacity: 1;
+    }
+
+    .action-btn--unfollow {
+      background: var(--blue-primary);
+      color: #FFFFFF;
+    }
+
+    .action-btn--following {
+      background: var(--button-secondary-bg);
+      color: var(--text-primary);
+    }
+
+    .action-btn--following:hover {
+      background: var(--button-secondary-hover);
+      opacity: 1;
+    }
+
+    /* --- Loading State --- */
+    .loading-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      gap: 20px;
+      padding: 40px 32px;
+    }
+
+    .loading-state--visible {
+      display: flex;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 2.5px solid var(--border-color);
+      border-top-color: var(--spinner-color);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .loading-text strong {
+      display: block;
+      color: var(--text-primary);
+      font-weight: 600;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    /* --- Error Toast --- */
+    .error-toast {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 12px 16px;
+      padding: 12px 14px;
+      background: #FFF0F1;
+      border: 1px solid #FECDD3;
+      border-radius: 10px;
+      animation: slideIn 0.25s ease;
+    }
+
+    .error-toast__icon {
+      width: 18px;
+      height: 18px;
+      color: var(--red-primary);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .error-toast span {
+      font-size: 13px;
+      color: var(--red-primary);
+      line-height: 1.4;
+      font-weight: 500;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* --- Empty State --- */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 32px;
+      gap: 10px;
+    }
+
+    .empty-state__icon {
+      width: 48px;
+      height: 48px;
+      color: var(--border-color);
+      margin-bottom: 4px;
+    }
+
+    .empty-state__title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .empty-state__text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    /* --- Progress Bar (Scan Progress) --- */
+    .scan-progress {
+      width: 160px;
+      height: 3px;
+      background: var(--border-color);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .scan-progress__bar {
+      height: 100%;
+      width: 0%;
+      background: var(--blue-primary);
+      border-radius: 3px;
+      transition: width 0.3s ease;
+      animation: progress-indeterminate 1.6s ease-in-out infinite;
+    }
+
+    @keyframes progress-indeterminate {
+      0% { width: 0%; margin-left: 0; }
+      50% { width: 60%; margin-left: 20%; }
+      100% { width: 0%; margin-left: 100%; }
+    }
+
+    /* --- Last Scanned Text --- */
+    .last-scanned {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-align: center;
+      padding: 6px 16px 0;
+      flex-shrink: 0;
+    }
+
+    /* --- Utility --- */
+    .hidden {
+      display: none !important;
+    }
+
+    /* Subtle fade-in animation for list items */
+    .user-item {
+      animation: fadeInItem 0.25s ease forwards;
+      opacity: 0;
+    }
+
+    @keyframes fadeInItem {
+      to { opacity: 1; }
+    }
+
+    .user-item:nth-child(1) { animation-delay: 0.02s; }
+    .user-item:nth-child(2) { animation-delay: 0.04s; }
+    .user-item:nth-child(3) { animation-delay: 0.06s; }
+    .user-item:nth-child(4) { animation-delay: 0.08s; }
+    .user-item:nth-child(5) { animation-delay: 0.10s; }
+    .user-item:nth-child(6) { animation-delay: 0.12s; }
+    .user-item:nth-child(7) { animation-delay: 0.14s; }
+    .user-item:nth-child(8) { animation-delay: 0.16s; }
+    .user-item:nth-child(9) { animation-delay: 0.18s; }
+    .user-item:nth-child(10) { animation-delay: 0.20s; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header" id="header">
+    <h1 class="header__title">Follower Tracker</h1>
+    <button class="header__settings-btn" id="settingsBtn" title="Settings">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Main Content -->
+  <div class="main-container">
+
+    <!-- Profile Section -->
+    <section class="profile-section" id="profileSection">
+      <div class="profile-info">
+        <div class="profile-avatar" id="profileAvatar">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </div>
+        <div class="profile-details">
+          <span class="profile-username" id="profileUsername">@username</span>
+          <span class="profile-status" id="profileStatus">
+            <span class="profile-status__dot" id="statusDot"></span>
+            <span id="statusText">Ready to scan</span>
+          </span>
+        </div>
+      </div>
+      <button class="scan-btn" id="scanBtn">Start New Scan</button>
+    </section>
+
+    <!-- Stats Row -->
+    <section class="stats-row" id="statsRow">
+      <div class="stat-item">
+        <div class="stat-number" id="followersCount">—</div>
+        <div class="stat-label">Followers</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number" id="followingCount">—</div>
+        <div class="stat-label">Following</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number stat-number--alert" id="unfollowersCount">—</div>
+        <div class="stat-label">Unfollowers</div>
+      </div>
+    </section>
+
+    <!-- Last Scanned -->
+    <div class="last-scanned hidden" id="lastScanned">Last scanned: —</div>
+
+    <!-- Tabs -->
+    <nav class="tabs" id="tabsNav">
+      <button class="tab-btn tab-btn--active" data-tab="unfollowers" id="tabUnfollowers">
+        Unfollowers<span class="tab-count" id="tabCountUnfollowers"></span>
+      </button>
+      <button class="tab-btn" data-tab="notFollowingBack" id="tabNotFollowingBack">
+        Not Following Back<span class="tab-count" id="tabCountNotFollowing"></span>
+      </button>
+      <button class="tab-btn" data-tab="mutuals" id="tabMutuals">
+        Mutuals<span class="tab-count" id="tabCountMutuals"></span>
+      </button>
+    </nav>
+
+    <!-- Loading State -->
+    <div class="loading-state" id="loadingState">
+      <div class="spinner"></div>
+      <div class="scan-progress"><div class="scan-progress__bar" id="progressBar"></div></div>
+      <div class="loading-text">
+        <strong id="loadingTitle">Extracting data from Instagram...</strong>
+        <span id="loadingMessage">Do not close this window.</span>
+      </div>
+    </div>
+
+    <!-- Error Toast -->
+    <div class="error-toast hidden" id="errorToast">
+      <svg class="error-toast__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span id="errorMessage">Something went wrong.</span>
+    </div>
+
+    <!-- List Container -->
+    <div class="list-container" id="listContainer">
+      <!-- Empty State (before first scan) -->
+      <div class="empty-state" id="emptyState">
+        <svg class="empty-state__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <div class="empty-state__title">No data yet</div>
+        <div class="empty-state__text">
+          Navigate to your Instagram profile<br>
+          and tap "Start New Scan" to begin.
+        </div>
+      </div>
+
+      <!-- User List (dynamically populated by popup.js) -->
+      <ul class="user-list hidden" id="userList"></ul>
+    </div>
+
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
